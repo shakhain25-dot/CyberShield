@@ -1,178 +1,123 @@
 # CyberShield AI
 
-An AI-powered cybersecurity project focused on identifying banking phishing attempts and fraudulent financial transactions.
+An AI-powered cybersecurity project for detecting **banking phishing URLs** and **fraudulent financial transactions**, with a FastAPI backend, a Flutter client, and end-to-end account authentication.
 
-> **Development status:** CyberShield is currently in its foundation stage. The FastAPI backend and module status routes are in place. Datasets, trained machine-learning models, and prediction endpoints are still under development.
+## Features
 
-## 1. Project Overview
+- **Phishing detection** — character-level CNN plus classical ML baselines for URL risk analysis (`POST /predict/phishing`).
+- **Transaction fraud detection** — Decision Tree, Random Forest, and XGBoost models (`POST /predict/transaction`).
+- **Authentication** — register, login, session restore, logout, forgot/reset password. Argon2id password hashing, signed JWTs with expiry and server-side revocation, Remember Me (60 minutes vs 30 days), and secure token storage in the Flutter app.
+- **Flutter app** — Login / Register / Forgot Password / Reset Password, then a protected workspace with Dashboard, Phishing Detection, Transaction Fraud, Scan History, and Analytics. Unauthenticated users cannot reach the workspace.
+- **Tests** — 26 backend tests (pytest, isolated temporary SQLite, mocked email/log flow) and 31 Flutter tests (mocked HTTP client, widget and session flows).
 
-CyberShield AI is being developed as a modular cybersecurity system with two primary detection areas:
+## Project Structure
 
-- **Banking Phishing Detection** — intended to identify phishing attempts targeting banking users.
-- **Banking Transaction Fraud Detection** — intended to identify potentially fraudulent financial transactions.
+```text
+CyberShield_AI/
+├── src/
+│   ├── auth/              # Authentication package (routes, models, security, config)
+│   └── common/            # FastAPI app, ML services, helpers
+├── frontend/              # Flutter application (Android, Web, Windows, iOS, macOS, Linux)
+│   ├── lib/
+│   │   ├── screens/       # Auth flow and the five workspace modules
+│   │   ├── services/      # AuthService, TokenStorage, ApiService, scan history
+│   │   ├── models/        # Auth request/response models
+│   │   └── widgets/       # Auth form widgets and shared UI
+│   └── test/              # Auth service and widget tests
+├── models/                # Trained phishing and transaction models (tracked)
+├── data/                  # Local SQLite DB at runtime (git-ignored)
+├── tests/                 # Backend pytest suite
+├── docs/AUTHENTICATION.md # Authentication architecture and security notes
+├── requirements.txt       # Runtime dependencies
+├── requirements-dev.txt   # Runtime + test dependencies
+└── .env.example           # Environment variable template
+```
 
-The project separates the API backend, machine-learning development work, datasets, and trained model files to keep the codebase organized as development progresses.
+`datasets/` and `.env` are intentionally **not** tracked. The legacy `backend/` folder from the initial scaffold is kept for history; the active backend lives in `src/` (`src.common.api:app`).
 
-## 2. Problem Statement
+## Quick Start
 
-Banking users may be exposed to phishing attempts and fraudulent transactions. These threats can lead to financial loss and compromised information. CyberShield aims to explore machine-learning-based approaches for detecting these risks and providing an API through which detection functionality can eventually be accessed.
+### 1. Backend
 
-## 3. Project Objectives
+From the project root (Windows PowerShell):
 
-- Build a modular backend for cybersecurity detection services.
-- Develop separate machine-learning pipelines for phishing and transaction-fraud detection.
-- Prepare and evaluate suitable datasets and models.
-- Expose detection functionality through API endpoints.
-- Keep the system maintainable and extensible as features are added.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env   # then edit CYBERSHIELD_JWT_SECRET
+python -m uvicorn src.common.api:app --reload --host 127.0.0.1 --port 8000
+```
 
-## 4. Core Modules
+- API root: `http://127.0.0.1:8000/`
+- Health: `http://127.0.0.1:8000/health`
+- Swagger docs: `http://127.0.0.1:8000/docs`
 
-### Banking Phishing Detection
+The SQLite database is created at `data/cybershield.db` on startup. Set a strong `CYBERSHIELD_JWT_SECRET` in `.env`; if it is missing, the server generates an ephemeral secret and logs a warning. Email delivery is optional — without `CYBERSHIELD_SMTP_HOST` / `CYBERSHIELD_SMTP_FROM`, password reset links are written to the server log only, and the API says so explicitly.
 
-This module is intended to support the detection of banking-related phishing attempts. Its machine-learning pipeline and prediction functionality are under development.
+### 2. Flutter app
 
-### Banking Transaction Fraud Detection
+```powershell
+cd frontend
+flutter pub get
+flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
+# or, on a machine with the Windows 10 SDK / Visual Studio C++ tools:
+flutter run -d windows --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
 
-This module is intended to support the detection of potentially fraudulent banking transactions. Its dataset, trained model, and prediction functionality are under development.
+For a static release web build served locally:
 
-## 5. Technology Stack
+```powershell
+flutter build web --release --dart-define=API_BASE_URL=http://127.0.0.1:8000
+python -m http.server 5010 --bind 127.0.0.1 --directory build/web
+```
+
+### 3. Tests
+
+```powershell
+# Backend (project root)
+.\.venv\Scripts\python.exe -m pytest tests -q
+
+# Frontend
+cd frontend
+flutter analyze
+flutter test
+```
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Backend running message |
+| GET | `/health` | Health check and model load status |
+| POST | `/predict/phishing` | Phishing URL prediction (CNN + model ensemble) |
+| POST | `/predict/transaction` | Transaction fraud prediction (Decision Tree, Random Forest, XGBoost) |
+| POST | `/auth/register` | Create account (`full_name`, `email`, `password`, `accepted_terms`) |
+| POST | `/auth/login` | Sign in (`email`, `password`, `remember_me`) and receive a JWT |
+| GET | `/auth/me` | Return the authenticated user for a Bearer token |
+| POST | `/auth/logout` | Revoke the current token server-side |
+| POST | `/auth/forgot-password` | Request a password reset (generic response, no account enumeration) |
+| POST | `/auth/reset-password` | Complete a password reset with a single-use token |
+
+See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for authentication details, token storage guarantees per platform, and security notes.
+
+## Technology Stack
 
 | Area | Technology |
 |---|---|
-| Programming language | Python |
-| API framework | FastAPI |
-| ASGI server | Uvicorn |
-| Data processing | Pandas, NumPy, SciPy |
-| Machine learning | Scikit-learn, XGBoost |
-| Model utilities | Joblib |
-| Visualization | Matplotlib, Seaborn |
-| Notebook environment | Jupyter / JupyterLab |
+| Backend API | Python 3.12, FastAPI, Uvicorn |
+| Auth & database | SQLAlchemy 2, SQLite, PyJWT, argon2-cffi |
+| Machine learning | PyTorch (phishing CNN), scikit-learn, XGBoost, Joblib, Pandas, NumPy |
+| Frontend | Flutter, Dart, `http`, `flutter_secure_storage`, `shared_preferences` (non-sensitive settings only) |
+| Tests | pytest, httpx, Flutter test, `http/testing` `MockClient` |
 
-The backend dependencies are listed in `backend/requirements.txt`.
+## Security Notes
 
-## 6. Project Structure
+- Passwords are hashed with Argon2id and never stored or logged in plaintext.
+- JWTs are HS256-signed, include a unique `jti`, and are revoked on logout; password reset invalidates older tokens.
+- The Flutter app stores the JWT with `flutter_secure_storage`. On web it is protected by WebCrypto in IndexedDB, which is weaker than a native keystore (XSS-exposed) and only works on HTTPS or localhost.
+- `.env`, SQLite databases, datasets, and build artifacts are git-ignored.
 
-```text
-CyberShield/
-├── backend/
-│   ├── main.py
-│   ├── requirements.txt
-│   └── modules/
-│       ├── __init__.py
-│       ├── phishing/
-│       │   ├── __init__.py
-│       │   └── routes.py
-│       └── transaction/
-│           ├── __init__.py
-│           └── routes.py
-├── datasets/
-├── documentation/
-├── ml/
-│   ├── phishing/
-│   └── transaction/
-├── models/
-│   ├── phishing/
-│   └── transaction/
-├── .gitignore
-└── README.md
-```
+## Status
 
-The `datasets/`, `documentation/`, `ml/`, and `models/` directories are currently prepared for future work. Some are empty at this stage, so Git may not display or track them until files are added.
-
-## 7. Current Development Status
-
-| Component | Status |
-|---|---|
-| Project directory structure | Set up |
-| Git repository and GitHub remote | Set up |
-| FastAPI application entry point | Implemented |
-| Phishing module status route | Implemented |
-| Transaction module status route | Implemented |
-| Dataset preparation | Not started |
-| ML training pipelines | Under development |
-| Trained model files | Not available yet |
-| Prediction endpoints | Not implemented yet |
-| Automated tests | Not added yet |
-
-The current module status responses indicate that models are not loaded. The existing routes report module status; they do not perform predictions.
-
-## 8. Installation and Setup
-
-### Prerequisites
-
-- Python installed
-- Git installed
-- A terminal such as PowerShell
-
-### Clone the repository
-
-```bash
-git clone https://github.com/shakhain25-dot/CyberShield.git
-cd CyberShield
-```
-
-### Create and activate a virtual environment
-
-From the project root:
-
-**Windows PowerShell**
-
-```powershell
-cd backend
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-If PowerShell blocks script activation, you can use Command Prompt and run:
-
-```bat
-.venv\Scripts\activate.bat
-```
-
-### Install dependencies
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-## 9. Running the Backend
-
-Make sure the virtual environment is activated and the terminal is inside the `backend/` directory.
-
-```bash
-uvicorn main:app --reload
-```
-
-The development server will normally be available at:
-
-- API root: `http://127.0.0.1:8000/`
-- Health check: `http://127.0.0.1:8000/health`
-- Interactive API documentation: `http://127.0.0.1:8000/docs`
-- Alternative API documentation: `http://127.0.0.1:8000/redoc`
-
-## 10. Current API Endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/` | Returns a backend running message |
-| GET | `/health` | Checks backend health |
-| GET | `/api/phishing/status` | Returns the banking phishing module status |
-| GET | `/api/transaction/status` | Returns the banking transaction fraud module status |
-
-These are currently status and health endpoints. Prediction endpoints will be added when the machine-learning pipelines and models are ready.
-
-## 11. Future Improvements
-
-- Collect and prepare suitable phishing and transaction datasets.
-- Perform exploratory data analysis and preprocessing.
-- Train, evaluate, and compare machine-learning models.
-- Save and load trained models for inference.
-- Implement prediction endpoints for both detection modules.
-- Add input validation, error handling, and automated tests.
-- Expand technical documentation with model details and evaluation results.
-- Add deployment configuration when the application is ready.
-
----
-
-**Note:** This repository is under active development. Features and implementation details may change as the project progresses.
+Backend authentication, ML prediction endpoints, the Flutter app, and automated test suites are implemented and passing. Remaining limitations (SMTP delivery untested, no refresh tokens/rate limiting/email verification, web storage caveats) are documented in `docs/AUTHENTICATION.md`.

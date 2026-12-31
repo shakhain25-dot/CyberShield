@@ -1,0 +1,16 @@
+numpy
+pandas
+scikit-learn
+xgboost
+matplotlib
+seaborn
+joblib
+fastapi
+uvicorn[standard]
+pydantic
+torch
+sqlalchemy
+PyJWT
+argon2-cffi
+python-dotenv
+email-validator
