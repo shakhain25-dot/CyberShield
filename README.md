@@ -24,7 +24,7 @@ CyberShield_AI/
 │   │   ├── models/        # Auth request/response models
 │   │   └── widgets/       # Auth form widgets and shared UI
 │   └── test/              # Auth service and widget tests
-├── models/                # Trained phishing and transaction models (tracked)
+├── models/                # Trained phishing and transaction models (Git LFS for large artifacts)
 ├── data/                  # Local SQLite DB at runtime (git-ignored)
 ├── tests/                 # Backend pytest suite
 ├── docs/AUTHENTICATION.md # Authentication architecture and security notes
@@ -36,6 +36,8 @@ CyberShield_AI/
 `datasets/` and `.env` are intentionally **not** tracked. The legacy `backend/` folder from the initial scaffold is kept for history; the active backend lives in `src/` (`src.common.api:app`).
 
 ## Quick Start
+
+> The large KNN phishing model (`models/phishing/knn_model.joblib`) is stored with Git LFS. Install Git LFS (`git lfs install`) before cloning so the model downloads automatically. It is only used by the training script, not by the running API.
 
 ### 1. Backend
 
