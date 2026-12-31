@@ -1,0 +1,4 @@
+Model,TN,FP,FN,TP
+Decision Tree,19936,38,7,19
+Random Forest,19973,1,8,18
+XGBoost,19966,8,5,21

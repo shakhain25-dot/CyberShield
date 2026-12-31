@@ -1,0 +1,5 @@
+{
+    "Decision Tree": 0.99,
+    "Random Forest": 0.88,
+    "XGBoost": 0.92
+}

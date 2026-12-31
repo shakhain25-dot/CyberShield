@@ -1,0 +1,52 @@
+{
+    "project": "CyberShield AI",
+    "module": "Transaction Fraud Detection",
+    "dataset": "transaction_sample.csv",
+    "random_state": 42,
+    "split": {
+        "training": 0.72,
+        "validation": 0.08,
+        "testing": 0.2
+    },
+    "training_samples": 71997,
+    "validation_samples": 8000,
+    "testing_samples": 20000,
+    "training_fraud_cases": 94,
+    "validation_fraud_cases": 11,
+    "testing_fraud_cases": 26,
+    "positive_class": 1,
+    "positive_class_meaning": "Fraud",
+    "threshold_selection": "Highest F1-score on validation set",
+    "threshold_grid": {
+        "start": 0.01,
+        "end": 0.99,
+        "step": 0.01
+    },
+    "xgboost_scale_pos_weight": 764.9255319148937,
+    "feature_columns": [
+        "step",
+        "amount",
+        "oldbalanceOrg",
+        "newbalanceOrig",
+        "oldbalanceDest",
+        "newbalanceDest",
+        "origin_balance_change",
+        "destination_balance_change",
+        "type_CASH_IN",
+        "type_CASH_OUT",
+        "type_DEBIT",
+        "type_PAYMENT",
+        "type_TRANSFER"
+    ],
+    "models": {
+        "Decision Tree": "decision_tree_final.joblib",
+        "Random Forest": "random_forest_final.joblib",
+        "XGBoost": "xgboost_final.joblib"
+    },
+    "thresholds": {
+        "Decision Tree": 0.99,
+        "Random Forest": 0.88,
+        "XGBoost": 0.92
+    },
+    "important_note": "Models are trained on the training subset. Validation data is used for threshold selection. Test data is used only for final evaluation. This is an academic prototype, not a production-ready banking fraud system."
+}
