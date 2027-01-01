@@ -35,7 +35,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 1000));
   }
 
   Future<void> fillLogin(
@@ -66,7 +66,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(finder);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 1000));
   }
 
   group('Login validation and password visibility', () {
@@ -467,7 +467,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.text('Logout'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 1000));
 
       expect(find.text('Welcome Back'), findsOneWidget);
       expect(authService.isAuthenticated, isFalse);

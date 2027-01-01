@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/cyber_theme.dart';
@@ -32,7 +30,6 @@ class _CyberStaggeredEntranceState extends State<CyberStaggeredEntrance>
   AnimationController? _controller;
   Animation<double>? _opacity;
   Animation<Offset>? _slide;
-  Timer? _delayTimer;
   bool _started = false;
 
   @override
@@ -68,7 +65,7 @@ class _CyberStaggeredEntranceState extends State<CyberStaggeredEntrance>
     if (delay == Duration.zero) {
       controller.forward();
     } else {
-      _delayTimer = Timer(delay, () {
+      Future.delayed(delay, () {
         if (mounted && _controller == controller) {
           controller.forward();
         }
@@ -78,7 +75,6 @@ class _CyberStaggeredEntranceState extends State<CyberStaggeredEntrance>
 
   @override
   void dispose() {
-    _delayTimer?.cancel();
     _controller?.dispose();
     super.dispose();
   }

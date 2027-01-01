@@ -6,7 +6,6 @@ import '../models/transaction_request.dart';
 import '../models/transaction_response.dart';
 import '../services/api_service.dart';
 import '../services/scan_history_service.dart';
-import '../widgets/cyber_motion.dart';
 
 class TransactionFraudScreen extends StatefulWidget {
   final ApiService apiService;
@@ -180,30 +179,30 @@ class _TransactionFraudScreenState extends State<TransactionFraudScreen> {
       labelText: label,
       hintText: hint,
       labelStyle: const TextStyle(color: AppColors.muted, fontSize: 13),
-      hintStyle: const TextStyle(color: AppColors.textDim, fontSize: 13),
-      prefixIcon: Icon(icon, color: AppColors.acidLime, size: 19),
+      hintStyle: const TextStyle(color: AppColors.muted, fontSize: 13),
+      prefixIcon: Icon(icon, color: AppColors.green, size: 20),
       filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(CyberRadii.md),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(CyberRadii.md),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(CyberRadii.md),
-        borderSide: const BorderSide(color: AppColors.acidLime, width: 1.4),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.green, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(CyberRadii.md),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(CyberRadii.md),
-        borderSide: const BorderSide(color: AppColors.red, width: 1.4),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.red, width: 1.5),
       ),
     );
   }
@@ -211,488 +210,372 @@ class _TransactionFraudScreenState extends State<TransactionFraudScreen> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 28),
+      padding: const EdgeInsets.all(26),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1220),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 700;
+          constraints: const BoxConstraints(maxWidth: 1250),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Multi-Model Machine Learning Analysis',
+                style: TextStyle(color: AppColors.muted, fontSize: 14),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Transaction Fraud Detection',
+                style: TextStyle(fontSize: 29, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Evaluate banking transactions across Decision Tree, Random Forest, and XGBoost models.',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 14,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 25),
+              PanelCard(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SectionHeading(title: 'Transaction Details'),
+                      const SizedBox(height: 18),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth > 680 ? 2 : 1;
+                          final fieldWidth =
+                              (constraints.maxWidth - (columns - 1) * 16) /
+                              columns;
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CyberStaggeredEntrance(
-                    index: 0,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'ENSEMBLE ML  /  FRAUD EVALUATION',
-                          style: CyberTextStyles.eyebrow,
+                          return Wrap(
+                            spacing: 16,
+                            runSpacing: 16,
+                            children: [
+                              SizedBox(
+                                width: fieldWidth,
+                                child: TextFormField(
+                                  controller: _stepController,
+                                  enabled: !_isAnalyzing,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.next,
+                                  validator: _validateStep,
+                                  decoration: _inputDecoration(
+                                    label: 'Step',
+                                    hint: 'e.g., 10',
+                                    icon: Icons.schedule_rounded,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: fieldWidth,
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: _selectedType,
+                                  isExpanded: true,
+                                  dropdownColor: AppColors.card,
+                                  decoration: _inputDecoration(
+                                    label: 'Transaction Type',
+                                    hint: 'Select transaction type',
+                                    icon: Icons.swap_horiz_rounded,
+                                  ),
+                                  items: _transactionTypes
+                                      .map(
+                                        (type) => DropdownMenuItem<String>(
+                                          value: type,
+                                          child: Text(type),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: _isAnalyzing
+                                      ? null
+                                      : (value) {
+                                          setState(() => _selectedType = value);
+                                        },
+                                  validator: (value) {
+                                    if (value == null || value.isEmpty) {
+                                      return 'Please select a transaction type.';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                              ),
+                              SizedBox(
+                                width: fieldWidth,
+                                child: TextFormField(
+                                  controller: _amountController,
+                                  enabled: !_isAnalyzing,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textInputAction: TextInputAction.next,
+                                  validator: (value) =>
+                                      _validateNonNegativeDouble(
+                                        value,
+                                        'Amount',
+                                      ),
+                                  decoration: _inputDecoration(
+                                    label: 'Amount',
+                                    hint: 'e.g., 5000.00',
+                                    icon: Icons.attach_money_rounded,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: fieldWidth,
+                                child: TextFormField(
+                                  controller: _oldBalanceOrgController,
+                                  enabled: !_isAnalyzing,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textInputAction: TextInputAction.next,
+                                  validator: (value) =>
+                                      _validateNonNegativeDouble(
+                                        value,
+                                        'Old Balance Origin',
+                                      ),
+                                  decoration: _inputDecoration(
+                                    label: 'Old Balance Origin',
+                                    hint: 'e.g., 10000.00',
+                                    icon: Icons.account_balance_wallet_outlined,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: fieldWidth,
+                                child: TextFormField(
+                                  controller: _newBalanceOrigController,
+                                  enabled: !_isAnalyzing,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textInputAction: TextInputAction.next,
+                                  validator: (value) =>
+                                      _validateNonNegativeDouble(
+                                        value,
+                                        'New Balance Origin',
+                                      ),
+                                  decoration: _inputDecoration(
+                                    label: 'New Balance Origin',
+                                    hint: 'e.g., 5000.00',
+                                    icon: Icons.account_balance_wallet_rounded,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: fieldWidth,
+                                child: TextFormField(
+                                  controller: _oldBalanceDestController,
+                                  enabled: !_isAnalyzing,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textInputAction: TextInputAction.next,
+                                  validator: (value) =>
+                                      _validateNonNegativeDouble(
+                                        value,
+                                        'Old Balance Destination',
+                                      ),
+                                  decoration: _inputDecoration(
+                                    label: 'Old Balance Destination',
+                                    hint: 'e.g., 2000.00',
+                                    icon: Icons.savings_outlined,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: fieldWidth,
+                                child: TextFormField(
+                                  controller: _newBalanceDestController,
+                                  enabled: !_isAnalyzing,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textInputAction: TextInputAction.done,
+                                  onFieldSubmitted: (_) =>
+                                      _analyzeTransaction(),
+                                  validator: (value) =>
+                                      _validateNonNegativeDouble(
+                                        value,
+                                        'New Balance Destination',
+                                      ),
+                                  decoration: _inputDecoration(
+                                    label: 'New Balance Destination',
+                                    hint: 'e.g., 7000.00',
+                                    icon: Icons.savings_rounded,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 22),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: _isAnalyzing
+                                ? null
+                                : _analyzeTransaction,
+                            icon: _isAnalyzing
+                                ? const SizedBox(
+                                    height: 16,
+                                    width: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.background,
+                                    ),
+                                  )
+                                : const Icon(Icons.analytics_rounded, size: 18),
+                            label: Text(
+                              _isAnalyzing
+                                  ? 'Analyzing...'
+                                  : 'Analyze Transaction',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.green,
+                              foregroundColor: AppColors.background,
+                              disabledBackgroundColor: AppColors.green
+                                  .withValues(alpha: 0.45),
+                              disabledForegroundColor: AppColors.background,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _isAnalyzing ? null : _resetForm,
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: const Text('Clear / Reset'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.muted,
+                              side: const BorderSide(color: AppColors.border),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_isAnalyzing) ...[
+                const SizedBox(height: 20),
+                const PanelCard(
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AppColors.green,
                         ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Transaction Fraud Detection',
-                          style: isWide
-                              ? CyberTextStyles.display
-                              : CyberTextStyles.displayCompact,
-                        ),
-                        const SizedBox(height: 10),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 680),
-                          child: const Text(
-                            'Evaluate banking transactions across Decision Tree, Random Forest, and XGBoost models.',
-                            style: CyberTextStyles.body,
+                      ),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          'Running Decision Tree, Random Forest, and XGBoost predictions...',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (!_isAnalyzing && _errorMessage != null) ...[
+                const SizedBox(height: 20),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(19),
+                  decoration: BoxDecoration(
+                    color: AppColors.red.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColors.red.withValues(alpha: 0.4),
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  CyberStaggeredEntrance(
-                    index: 1,
-                    child: PanelCard(
-                      padding: const EdgeInsets.all(24),
-                      child: Form(
-                        key: _formKey,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: AppColors.red,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const SectionHeading(
-                              indexLabel: '01',
-                              title: 'Transaction Details',
-                              meta: '03 Models',
+                            const Text(
+                              'Analysis Failed',
+                              style: TextStyle(
+                                color: AppColors.red,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            const SizedBox(height: 20),
-                            LayoutBuilder(
-                              builder: (context, inner) {
-                                final columns = inner.maxWidth > 680 ? 2 : 1;
-                                final fieldWidth =
-                                    (inner.maxWidth - (columns - 1) * 16) /
-                                        columns;
-
-                                return Wrap(
-                                  spacing: 16,
-                                  runSpacing: 16,
-                                  children: [
-                                    SizedBox(
-                                      width: fieldWidth,
-                                      child: TextFormField(
-                                        controller: _stepController,
-                                        enabled: !_isAnalyzing,
-                                        keyboardType: TextInputType.number,
-                                        textInputAction: TextInputAction.next,
-                                        validator: _validateStep,
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13.5,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                        decoration: _inputDecoration(
-                                          label: 'Step',
-                                          hint: 'e.g., 10',
-                                          icon: Icons.schedule_rounded,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: fieldWidth,
-                                      child: DropdownButtonFormField<String>(
-                                        initialValue: _selectedType,
-                                        isExpanded: true,
-                                        dropdownColor: AppColors.cardElevated,
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13.5,
-                                        ),
-                                        decoration: _inputDecoration(
-                                          label: 'Transaction Type',
-                                          hint: 'Select transaction type',
-                                          icon: Icons.swap_horiz_rounded,
-                                        ),
-                                        items: _transactionTypes
-                                            .map(
-                                              (type) => DropdownMenuItem<String>(
-                                                value: type,
-                                                child: Text(type),
-                                              ),
-                                            )
-                                            .toList(),
-                                        onChanged: _isAnalyzing
-                                            ? null
-                                            : (value) {
-                                                setState(
-                                                  () => _selectedType = value,
-                                                );
-                                              },
-                                        validator: (value) {
-                                          if (value == null || value.isEmpty) {
-                                            return 'Please select a transaction type.';
-                                          }
-                                          return null;
-                                        },
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: fieldWidth,
-                                      child: TextFormField(
-                                        controller: _amountController,
-                                        enabled: !_isAnalyzing,
-                                        keyboardType: const TextInputType
-                                            .numberWithOptions(decimal: true),
-                                        textInputAction: TextInputAction.next,
-                                        validator: (value) =>
-                                            _validateNonNegativeDouble(
-                                              value,
-                                              'Amount',
-                                            ),
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13.5,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                        decoration: _inputDecoration(
-                                          label: 'Amount',
-                                          hint: 'e.g., 5000.00',
-                                          icon: Icons.attach_money_rounded,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: fieldWidth,
-                                      child: TextFormField(
-                                        controller: _oldBalanceOrgController,
-                                        enabled: !_isAnalyzing,
-                                        keyboardType: const TextInputType
-                                            .numberWithOptions(decimal: true),
-                                        textInputAction: TextInputAction.next,
-                                        validator: (value) =>
-                                            _validateNonNegativeDouble(
-                                              value,
-                                              'Old Balance Origin',
-                                            ),
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13.5,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                        decoration: _inputDecoration(
-                                          label: 'Old Balance Origin',
-                                          hint: 'e.g., 10000.00',
-                                          icon: Icons
-                                              .account_balance_wallet_outlined,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: fieldWidth,
-                                      child: TextFormField(
-                                        controller: _newBalanceOrigController,
-                                        enabled: !_isAnalyzing,
-                                        keyboardType: const TextInputType
-                                            .numberWithOptions(decimal: true),
-                                        textInputAction: TextInputAction.next,
-                                        validator: (value) =>
-                                            _validateNonNegativeDouble(
-                                              value,
-                                              'New Balance Origin',
-                                            ),
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13.5,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                        decoration: _inputDecoration(
-                                          label: 'New Balance Origin',
-                                          hint: 'e.g., 5000.00',
-                                          icon: Icons
-                                              .account_balance_wallet_rounded,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: fieldWidth,
-                                      child: TextFormField(
-                                        controller: _oldBalanceDestController,
-                                        enabled: !_isAnalyzing,
-                                        keyboardType: const TextInputType
-                                            .numberWithOptions(decimal: true),
-                                        textInputAction: TextInputAction.next,
-                                        validator: (value) =>
-                                            _validateNonNegativeDouble(
-                                              value,
-                                              'Old Balance Destination',
-                                            ),
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13.5,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                        decoration: _inputDecoration(
-                                          label: 'Old Balance Destination',
-                                          hint: 'e.g., 2000.00',
-                                          icon: Icons.savings_outlined,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: fieldWidth,
-                                      child: TextFormField(
-                                        controller: _newBalanceDestController,
-                                        enabled: !_isAnalyzing,
-                                        keyboardType: const TextInputType
-                                            .numberWithOptions(decimal: true),
-                                        textInputAction: TextInputAction.done,
-                                        onFieldSubmitted: (_) =>
-                                            _analyzeTransaction(),
-                                        validator: (value) =>
-                                            _validateNonNegativeDouble(
-                                              value,
-                                              'New Balance Destination',
-                                            ),
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13.5,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                        decoration: _inputDecoration(
-                                          label: 'New Balance Destination',
-                                          hint: 'e.g., 7000.00',
-                                          icon: Icons.savings_rounded,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
+                            const SizedBox(height: 5),
+                            Text(
+                              _errorMessage!,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12,
+                                height: 1.5,
+                              ),
                             ),
-                            const SizedBox(height: 22),
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                ElevatedButton.icon(
-                                  onPressed: _isAnalyzing
-                                      ? null
-                                      : _analyzeTransaction,
-                                  icon: _isAnalyzing
-                                      ? const SizedBox(
-                                          height: 15,
-                                          width: 15,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: AppColors.background,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.analytics_rounded,
-                                          size: 17,
-                                        ),
-                                  label: Text(
-                                    _isAnalyzing
-                                        ? 'Analyzing...'
-                                        : 'Analyze Transaction',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.acidLime,
-                                    foregroundColor: AppColors.background,
-                                    elevation: 0,
-                                    disabledBackgroundColor: AppColors.acidLime
-                                        .withValues(alpha: 0.4),
-                                    disabledForegroundColor:
-                                        AppColors.background,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 22,
-                                      vertical: 14,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        CyberRadii.md,
-                                      ),
-                                    ),
-                                  ),
+                            if (_result != null) ...[
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Showing results from the previous successful analysis below.',
+                                style: TextStyle(
+                                  color: AppColors.orange,
+                                  fontSize: 11,
                                 ),
-                                OutlinedButton.icon(
-                                  onPressed: _isAnalyzing ? null : _resetForm,
-                                  icon: const Icon(
-                                    Icons.refresh_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text(
-                                    'Clear / Reset',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.muted,
-                                    side: const BorderSide(
-                                      color: AppColors.borderStrong,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 18,
-                                      vertical: 13,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        CyberRadii.md,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                  AnimatedSize(
-                    duration: CyberMotion.effective(context, CyberMotion.medium),
-                    curve: CyberMotion.easeOut,
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_isAnalyzing) ...[
-                          const SizedBox(height: 22),
-                          const PanelCard(
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  height: 18,
-                                  width: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.acidLime,
-                                  ),
-                                ),
-                                SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    'Running Decision Tree, Random Forest, and XGBoost predictions...',
-                                    style: TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                                CyberPulseDot(
-                                  color: AppColors.acidLime,
-                                  size: 6,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (!_isAnalyzing && _errorMessage != null) ...[
-                          const SizedBox(height: 22),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: AppColors.red.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(
-                                CyberRadii.lg,
-                              ),
-                              border: Border.all(
-                                color: AppColors.red.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  height: 36,
-                                  width: 36,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.red.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(
-                                      CyberRadii.sm,
-                                    ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.error_outline_rounded,
-                                    color: AppColors.red,
-                                    size: 19,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Analysis Failed',
-                                        style: TextStyle(
-                                          color: AppColors.red,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        _errorMessage!,
-                                        style: const TextStyle(
-                                          color: AppColors.muted,
-                                          fontSize: 12.5,
-                                          height: 1.5,
-                                        ),
-                                      ),
-                                      if (_result != null) ...[
-                                        const SizedBox(height: 6),
-                                        const Text(
-                                          'Showing results from the previous successful analysis below.',
-                                          style: TextStyle(
-                                            color: AppColors.orange,
-                                            fontSize: 11.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (_result != null) ...[
-                          const SizedBox(height: 28),
-                          const SectionHeading(
-                            indexLabel: '02',
-                            title: 'Model Predictions',
-                            meta: 'Live Ensemble',
-                          ),
-                          const SizedBox(height: 16),
-                          _TransactionResultsSection(result: _result!),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
+                ),
+              ],
+              if (_result != null) ...[
+                const SizedBox(height: 25),
+                const SectionHeading(title: 'Model Predictions'),
+                const SizedBox(height: 14),
+                _TransactionResultsSection(result: _result!),
+              ],
+            ],
           ),
         ),
       ),
@@ -718,7 +601,7 @@ class _TransactionResultsSection extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final count = constraints.maxWidth > 820 ? 3 : 1;
+            final count = constraints.maxWidth > 800 ? 3 : 1;
             final cardWidth = (constraints.maxWidth - (count - 1) * 14) / count;
 
             return Wrap(
@@ -738,15 +621,10 @@ class _TransactionResultsSection extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         PanelCard(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.info_outline_rounded,
-                color: AppColors.orange,
-                size: 17,
-              ),
+              const Icon(Icons.info_outline, color: AppColors.orange, size: 18),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -786,11 +664,7 @@ class _ModelPredictionCard extends StatelessWidget {
           children: [
             Text(
               modelName,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             const Text(
@@ -803,7 +677,7 @@ class _ModelPredictionCard extends StatelessWidget {
     }
 
     final isFraud = data.prediction.toUpperCase() == 'FRAUD';
-    final statusColor = isFraud ? AppColors.red : AppColors.emerald;
+    final statusColor = isFraud ? AppColors.red : AppColors.green;
     final statusIcon = isFraud
         ? Icons.warning_amber_rounded
         : Icons.verified_user_rounded;
@@ -812,39 +686,21 @@ class _ModelPredictionCard extends StatelessWidget {
     final probabilityPercent =
         '${(data.fraudProbability * 100).toStringAsFixed(2)}%';
     final thresholdPercent = '${(data.threshold * 100).toStringAsFixed(2)}%';
-    final barDuration = CyberMotion.effective(
-      context,
-      const Duration(milliseconds: 620),
-    );
 
-    return CyberInteractiveCard(
-      hoverBorderColor: statusColor.withValues(alpha: 0.45),
-      padding: const EdgeInsets.all(20),
+    return PanelCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                height: 34,
-                width: 34,
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(CyberRadii.sm),
-                  border: Border.all(
-                    color: statusColor.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Icon(statusIcon, color: statusColor, size: 17),
-              ),
-              const SizedBox(width: 10),
+              Icon(statusIcon, color: statusColor, size: 20),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   modelName,
                   style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -852,76 +708,64 @@ class _ModelPredictionCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(CyberRadii.pill),
+              color: statusColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: statusColor.withValues(alpha: 0.35)),
             ),
             child: Text(
               data.prediction,
               style: TextStyle(
                 color: statusColor,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.0,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(color: AppColors.border, height: 1),
-          ),
+          const Divider(color: AppColors.border, height: 26),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'FRAUD PROBABILITY',
-                style: CyberTextStyles.microLabel,
+                'Fraud Probability',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               Text(
                 probabilityPercent,
                 style: TextStyle(
                   color: statusColor,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 9),
-          TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: clampedProbability),
-            duration: barDuration,
-            curve: CyberMotion.easeOut,
-            builder: (context, value, _) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(CyberRadii.pill),
-                child: LinearProgressIndicator(
-                  value: value,
-                  minHeight: 7,
-                  backgroundColor: AppColors.surface,
-                  color: statusColor,
-                ),
-              );
-            },
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: clampedProbability,
+              minHeight: 7,
+              backgroundColor: AppColors.surface,
+              color: statusColor,
+            ),
           ),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'THRESHOLD',
-                style: CyberTextStyles.microLabel,
+                'Threshold',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               Text(
                 thresholdPercent,
                 style: const TextStyle(
                   color: AppColors.blue,
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

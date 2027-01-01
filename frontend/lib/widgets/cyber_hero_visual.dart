@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/cyber_theme.dart';
+import 'cyber_controls.dart';
 
 /// Editorial obsidian command banner with a subtle animated radar-shield
 /// telemetry visual. Contains zero fabricated metrics.
@@ -21,71 +22,111 @@ class CyberHeroBanner extends StatefulWidget {
 }
 
 class _CyberHeroBannerState extends State<CyberHeroBanner>
-    with SingleTickerProviderStateMixin {
-  AnimationController? _controller;
+    with TickerProviderStateMixin {
+  AnimationController? _innerRingCtrl; // 18s CW
+  AnimationController? _outerRingCtrl; // 28s CCW
+  AnimationController? _innerSatCtrl; // 10s CW
+  AnimationController? _outerSatCtrl; // 22s CCW
+  AnimationController? _sweepCtrl; // 6s CW
+  AnimationController? _shieldCtrl; // 3.5s breathe
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final shouldAnimate = !CyberMotion.reduceMotion(context);
-    if (shouldAnimate && _controller == null) {
-      _controller = AnimationController(
+    if (shouldAnimate && _sweepCtrl == null) {
+      _innerRingCtrl = AnimationController(
         vsync: this,
-        duration: const Duration(seconds: 9),
+        duration: const Duration(seconds: 18),
       )..repeat();
-    } else if (!shouldAnimate && _controller != null) {
-      _controller?.dispose();
-      _controller = null;
+      _outerRingCtrl = AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 28),
+      )..repeat();
+      _innerSatCtrl = AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 10),
+      )..repeat();
+      _outerSatCtrl = AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 22),
+      )..repeat();
+      _sweepCtrl = AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 6),
+      )..repeat();
+      _shieldCtrl = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 3500),
+      )..repeat(reverse: true);
+    } else if (!shouldAnimate && _sweepCtrl != null) {
+      _disposeControllers();
     }
+  }
+
+  void _disposeControllers() {
+    _innerRingCtrl?.dispose();
+    _outerRingCtrl?.dispose();
+    _innerSatCtrl?.dispose();
+    _outerSatCtrl?.dispose();
+    _sweepCtrl?.dispose();
+    _shieldCtrl?.dispose();
+    _innerRingCtrl = null;
+    _outerRingCtrl = null;
+    _innerSatCtrl = null;
+    _outerSatCtrl = null;
+    _sweepCtrl = null;
+    _shieldCtrl = null;
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _disposeControllers();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(CyberRadii.xl);
+
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(CyberRadii.xl),
-        border: Border.all(color: AppColors.borderStrong),
+        borderRadius: radius,
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF15191F),
+            Color(0xFF181D24),
             Color(0xFF0E1116),
-            Color(0xFF111612),
+            Color(0xFF10150F),
           ],
+          stops: [0.0, 0.5, 1.0],
         ),
+        border: Border.all(color: AppColors.borderStrong),
+        boxShadow: CyberShadows.elevated,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 680;
-          final visualSize = isWide ? 188.0 : 120.0;
+          final visualSize = isWide ? 204.0 : 128.0;
 
-          final visual = SizedBox(
-            width: visualSize,
-            height: visualSize,
-            child: _controller == null
-                ? CustomPaint(
-                    painter: _RadarShieldPainter(progress: 0.18),
-                  )
-                : AnimatedBuilder(
-                    animation: _controller!,
-                    builder: (context, _) {
-                      return CustomPaint(
-                        painter: _RadarShieldPainter(
-                          progress: _controller!.value,
-                        ),
-                      );
-                    },
-                  ),
+          final visual = RepaintBoundary(
+            child: SizedBox(
+              width: visualSize,
+              height: visualSize,
+              child: ClipOval(
+                child: _HeroRadarOrbital(
+                  innerRingCtrl: _innerRingCtrl,
+                  outerRingCtrl: _outerRingCtrl,
+                  innerSatCtrl: _innerSatCtrl,
+                  outerSatCtrl: _outerSatCtrl,
+                  sweepCtrl: _sweepCtrl,
+                  shieldCtrl: _shieldCtrl,
+                ),
+              ),
+            ),
           );
 
           final copy = Column(
@@ -103,6 +144,14 @@ class _CyberHeroBannerState extends State<CyberHeroBanner>
                   border: Border.all(
                     color: AppColors.acidLime.withValues(alpha: 0.28),
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.acidLime.withValues(alpha: 0.1),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                      spreadRadius: -4,
+                    ),
+                  ],
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -110,7 +159,7 @@ class _CyberHeroBannerState extends State<CyberHeroBanner>
                     Icon(
                       Icons.verified_user_rounded,
                       color: AppColors.acidLime,
-                      size: 13,
+                      size: CyberIconSize.xs,
                     ),
                     SizedBox(width: 6),
                     Text(
@@ -174,20 +223,63 @@ class _CyberHeroBannerState extends State<CyberHeroBanner>
 
           return Stack(
             children: [
-              // Subtle architectural corner glow
+              // Layered architectural lighting (restrained, no heavy blur).
               Positioned(
-                right: -60,
-                top: -60,
-                child: Container(
-                  width: 240,
-                  height: 240,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        AppColors.acidLime.withValues(alpha: 0.09),
-                        Colors.transparent,
-                      ],
+                right: -70,
+                top: -80,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 280,
+                    height: 280,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.acidLime.withValues(alpha: 0.1),
+                          AppColors.acidLime.withValues(alpha: 0.03),
+                          Colors.transparent,
+                        ],
+                        stops: const [0.0, 0.45, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: -90,
+                bottom: -110,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 260,
+                    height: 260,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.blue.withValues(alpha: 0.06),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // Crisp top rim highlight.
+              Positioned(
+                top: 0,
+                left: 24,
+                right: 24,
+                height: 1,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withValues(alpha: 0.0),
+                          Colors.white.withValues(alpha: 0.2),
+                          Colors.white.withValues(alpha: 0.0),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -235,171 +327,496 @@ class _HeroActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isPrimary) {
-      return ElevatedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 16),
-        label: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.2,
+      return CyberButtonMotion(
+        enabled: true,
+        glowColor: AppColors.acidLime,
+        child: ElevatedButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon, size: CyberIconSize.sm),
+          label: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
           ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.acidLime,
-          foregroundColor: AppColors.background,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CyberRadii.md),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.acidLime,
+            foregroundColor: AppColors.background,
+            disabledBackgroundColor: AppColors.acidLime.withValues(alpha: 0.4),
+            elevation: 0,
+            shadowColor: Colors.transparent,
+            overlayColor: AppColors.background.withValues(alpha: 0.1),
+            animationDuration: CyberMotion.fast,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(CyberRadii.md),
+            ),
           ),
         ),
       );
     }
 
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 16),
-      label: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.2,
+    return CyberButtonMotion(
+      enabled: true,
+      glowColor: AppColors.blue,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: CyberIconSize.sm),
+        label: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+          ),
         ),
-      ),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.textPrimary,
-        side: const BorderSide(color: AppColors.borderStrong),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(CyberRadii.md),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.textPrimary,
+          backgroundColor: AppColors.surface.withValues(alpha: 0.55),
+          side: const BorderSide(color: AppColors.borderStrong),
+          overlayColor: AppColors.acidLime.withValues(alpha: 0.08),
+          animationDuration: CyberMotion.fast,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CyberRadii.md),
+          ),
         ),
       ),
     );
   }
 }
 
-/// CustomPainter rendering concentric precision rings, hairline crosshairs,
-/// a rotating acid-lime radar sweep arc, and a minimalist shield emblem.
-class _RadarShieldPainter extends CustomPainter {
-  final double progress;
+/// Layered GPU-friendly orbital radar visual. Each ring, satellite orbit,
+/// scanner sweep, and the upright breathing center shield occupies its own
+/// centered sibling layer so the shield never rotates with parent rings.
+class _HeroRadarOrbital extends StatelessWidget {
+  final AnimationController? innerRingCtrl;
+  final AnimationController? outerRingCtrl;
+  final AnimationController? innerSatCtrl;
+  final AnimationController? outerSatCtrl;
+  final AnimationController? sweepCtrl;
+  final AnimationController? shieldCtrl;
 
-  _RadarShieldPainter({required this.progress});
+  const _HeroRadarOrbital({
+    required this.innerRingCtrl,
+    required this.outerRingCtrl,
+    required this.innerSatCtrl,
+    required this.outerSatCtrl,
+    required this.sweepCtrl,
+    required this.shieldCtrl,
+  });
+
+  Widget _rotate({
+    required AnimationController? controller,
+    required Widget child,
+    bool reverse = false,
+  }) {
+    if (controller == null) return child;
+    final turns = reverse
+        ? Tween<double>(begin: 1.0, end: 0.0).animate(controller)
+        : controller;
+    return RotationTransition(
+      turns: turns,
+      alignment: Alignment.center,
+      child: child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shieldScale = shieldCtrl == null
+        ? null
+        : Tween<double>(begin: 1.0, end: 1.04).animate(
+            CurvedAnimation(parent: shieldCtrl!, curve: Curves.easeInOutSine),
+          );
+
+    const staticBackdrop = CustomPaint(painter: _RadarStaticBasePainter());
+    const outerRing = CustomPaint(painter: _OuterOrbitRingPainter());
+    const innerRing = CustomPaint(painter: _InnerOrbitRingPainter());
+    const sweepLayer = CustomPaint(painter: _RadarSweepPainter());
+    const innerSatLayer = CustomPaint(
+      painter: _SatelliteLayerPainter(
+        satellites: [
+          (angle: 0.0, radiusFactor: 0.70, size: 3.1, trailRadians: 0.95),
+          (angle: math.pi * 1.15, radiusFactor: 0.46, size: 2.4, trailRadians: 0.8),
+        ],
+      ),
+    );
+    const outerSatLayer = CustomPaint(
+      painter: _SatelliteLayerPainter(
+        reverse: true,
+        satellites: [
+          (angle: math.pi * 0.4, radiusFactor: 0.90, size: 3.3, trailRadians: 0.85),
+        ],
+      ),
+    );
+    const centerShield = CustomPaint(painter: _CenterShieldPainter());
+
+    return Stack(
+      fit: StackFit.expand,
+      alignment: Alignment.center,
+      children: [
+        staticBackdrop,
+        // 1. Outer orbital ring — 28s counter-clockwise
+        _rotate(controller: outerRingCtrl, reverse: true, child: outerRing),
+        // 2. Inner orbital ring — 18s clockwise
+        _rotate(controller: innerRingCtrl, child: innerRing),
+        // 3. Conic radar scanner sweep — 6s clockwise
+        _rotate(controller: sweepCtrl, child: sweepLayer),
+        // 4. Satellite nodes on outer orbit — 22s counter-clockwise
+        _rotate(controller: outerSatCtrl, reverse: true, child: outerSatLayer),
+        // 5. Satellite nodes on inner orbits — 10s clockwise
+        _rotate(controller: innerSatCtrl, child: innerSatLayer),
+        // 6. Upright breathing center shield — 1 -> 1.04 -> 1 (3.5s)
+        shieldScale == null
+            ? centerShield
+            : ScaleTransition(
+                scale: shieldScale,
+                alignment: Alignment.center,
+                child: centerShield,
+              ),
+      ],
+    );
+  }
+}
+
+class _RadarStaticBasePainter extends CustomPainter {
+  const _RadarStaticBasePainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final maxR = math.min(size.width, size.height) / 2 - 6;
-
-    // Concentric rings
-    final ringPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-
-    for (final factor in [1.0, 0.72, 0.44]) {
-      ringPaint.color = AppColors.borderStrong.withValues(
-        alpha: factor == 1.0 ? 0.55 : 0.4,
-      );
-      canvas.drawCircle(center, maxR * factor, ringPaint);
-    }
-
-    // Subtle crosshair ticks
-    final crossPaint = Paint()
-      ..color = AppColors.borderStrong.withValues(alpha: 0.35)
-      ..strokeWidth = 1.0;
-    canvas.drawLine(
-      Offset(center.dx - maxR, center.dy),
-      Offset(center.dx + maxR, center.dy),
-      crossPaint,
-    );
-    canvas.drawLine(
-      Offset(center.dx, center.dy - maxR),
-      Offset(center.dx, center.dy + maxR),
-      crossPaint,
-    );
-
-    // Sweeping radar cone
-    final sweepAngle = progress * 2 * math.pi;
+    final maxR = math.min(size.width, size.height) / 2 - 5;
     final rect = Rect.fromCircle(center: center, radius: maxR);
-    final sweepPaint = Paint()
-      ..shader = SweepGradient(
-        startAngle: 0,
-        endAngle: math.pi * 0.65,
-        colors: [
-          AppColors.acidLime.withValues(alpha: 0.0),
-          AppColors.acidLime.withValues(alpha: 0.24),
-        ],
-        transform: GradientRotation(sweepAngle - math.pi * 0.65),
-      ).createShader(rect);
 
-    canvas.drawArc(
-      rect,
-      sweepAngle - math.pi * 0.65,
-      math.pi * 0.65,
-      true,
-      sweepPaint,
-    );
-
-    // Leading radar needle
-    final needleEnd = Offset(
-      center.dx + math.cos(sweepAngle) * maxR,
-      center.dy + math.sin(sweepAngle) * maxR,
-    );
-    final needlePaint = Paint()
-      ..color = AppColors.acidLime.withValues(alpha: 0.75)
-      ..strokeWidth = 1.5;
-    canvas.drawLine(center, needleEnd, needlePaint);
-
-    // Orbiting telemetry nodes (purely decorative)
-    final nodePositions = [
-      (angle: 0.85, radius: maxR * 0.72),
-      (angle: 2.65, radius: maxR * 0.85),
-      (angle: 4.55, radius: maxR * 0.56),
-    ];
-
-    for (final node in nodePositions) {
-      final pos = Offset(
-        center.dx + math.cos(node.angle) * node.radius,
-        center.dy + math.sin(node.angle) * node.radius,
-      );
-      final delta = ((sweepAngle - node.angle) % (2 * math.pi)).abs();
-      final isLit = delta < 0.75;
-      canvas.drawCircle(
-        pos,
-        isLit ? 3.8 : 2.6,
-        Paint()
-          ..color = AppColors.acidLime.withValues(alpha: isLit ? 0.95 : 0.32),
-      );
-      if (isLit) {
-        canvas.drawCircle(
-          pos,
-          8,
-          Paint()..color = AppColors.acidLime.withValues(alpha: 0.16),
-        );
-      }
-    }
-
-    // Center shield badge
-    final badgeR = maxR * 0.27;
+    // Restrained ambient depth lighting behind the dial.
     canvas.drawCircle(
       center,
-      badgeR,
-      Paint()..color = AppColors.surface,
+      maxR,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            AppColors.acidLime.withValues(alpha: 0.10),
+            AppColors.blue.withValues(alpha: 0.03),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(rect),
+    );
+
+    // Hairline crosshairs.
+    final crossPaint = Paint()
+      ..color = AppColors.borderStrong.withValues(alpha: 0.28)
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      Offset(center.dx - maxR * 0.9, center.dy),
+      Offset(center.dx + maxR * 0.9, center.dy),
+      crossPaint,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy - maxR * 0.9),
+      Offset(center.dx, center.dy + maxR * 0.9),
+      crossPaint,
+    );
+
+    // Static baseline guide rings.
+    final guidePaint = Paint()
+      ..color = AppColors.borderStrong.withValues(alpha: 0.36)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    for (final factor in [0.90, 0.70, 0.46]) {
+      canvas.drawCircle(center, maxR * factor, guidePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadarStaticBasePainter oldDelegate) => false;
+}
+
+class _OuterOrbitRingPainter extends CustomPainter {
+  const _OuterOrbitRingPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxR = math.min(size.width, size.height) / 2 - 5;
+
+    // Precision tick ring.
+    const tickCount = 72;
+    for (int i = 0; i < tickCount; i++) {
+      final angle = (i / tickCount) * 2 * math.pi - math.pi / 2;
+      final major = i % 6 == 0;
+      final inner = maxR * (major ? 0.92 : 0.955);
+      final outer = maxR * 0.985;
+      canvas.drawLine(
+        Offset(
+          center.dx + math.cos(angle) * inner,
+          center.dy + math.sin(angle) * inner,
+        ),
+        Offset(
+          center.dx + math.cos(angle) * outer,
+          center.dy + math.sin(angle) * outer,
+        ),
+        Paint()
+          ..color = (major ? AppColors.acidLime : AppColors.borderStrong)
+              .withValues(alpha: major ? 0.38 : 0.28)
+          ..strokeWidth = major ? 1.2 : 0.8,
+      );
+    }
+
+    // Subtle segmented arcs on outer orbit.
+    final arcRect = Rect.fromCircle(center: center, radius: maxR * 0.90);
+    final arcPaint = Paint()
+      ..color = AppColors.acidLime.withValues(alpha: 0.42)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(arcRect, 0.25, 0.75, false, arcPaint);
+    canvas.drawArc(arcRect, math.pi + 0.4, 0.65, false, arcPaint..color = AppColors.blue.withValues(alpha: 0.32));
+  }
+
+  @override
+  bool shouldRepaint(covariant _OuterOrbitRingPainter oldDelegate) => false;
+}
+
+class _InnerOrbitRingPainter extends CustomPainter {
+  const _InnerOrbitRingPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxR = math.min(size.width, size.height) / 2 - 5;
+
+    final innerRect = Rect.fromCircle(center: center, radius: maxR * 0.70);
+    // Segmented hairline arc ring rotating clockwise.
+    final dashPaint = Paint()
+      ..color = AppColors.borderStrong.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < 6; i++) {
+      final start = (i / 6) * 2 * math.pi;
+      canvas.drawArc(innerRect, start, 0.52, false, dashPaint);
+    }
+
+    // Restrained acid-lime accent segments on the inner orbit.
+    final accentRect = Rect.fromCircle(center: center, radius: maxR * 0.46);
+    canvas.drawArc(
+      accentRect,
+      -math.pi * 0.4,
+      0.95,
+      false,
+      Paint()
+        ..color = AppColors.acidLime.withValues(alpha: 0.48)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.35
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawArc(
+      accentRect,
+      math.pi * 0.65,
+      0.65,
+      false,
+      Paint()
+        ..color = AppColors.acidLime.withValues(alpha: 0.24)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _InnerOrbitRingPainter oldDelegate) => false;
+}
+
+class _RadarSweepPainter extends CustomPainter {
+  const _RadarSweepPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxR = math.min(size.width, size.height) / 2 - 5;
+    final rect = Rect.fromCircle(center: center, radius: maxR * 0.90);
+
+    // Sweeping conic scanner.
+    canvas.drawArc(
+      rect,
+      -math.pi * 0.62,
+      math.pi * 0.62,
+      true,
+      Paint()
+        ..shader = SweepGradient(
+          startAngle: 0,
+          endAngle: math.pi * 0.62,
+          colors: [
+            AppColors.acidLime.withValues(alpha: 0.0),
+            AppColors.acidLime.withValues(alpha: 0.08),
+            AppColors.acidLime.withValues(alpha: 0.22),
+          ],
+          stops: const [0.0, 0.55, 1.0],
+          transform: const GradientRotation(-math.pi * 0.62),
+        ).createShader(rect),
+    );
+
+    // Leading scanner needle with soft bloom.
+    final needleEnd = Offset(center.dx + maxR * 0.90, center.dy);
+    canvas.drawLine(
+      center,
+      needleEnd,
+      Paint()
+        ..color = AppColors.acidLime.withValues(alpha: 0.16)
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(
+      center,
+      needleEnd,
+      Paint()
+        ..color = AppColors.acidLime.withValues(alpha: 0.82)
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadarSweepPainter oldDelegate) => false;
+}
+
+class _SatelliteLayerPainter extends CustomPainter {
+  final List<({double angle, double radiusFactor, double size, double trailRadians})>
+      satellites;
+  final bool reverse;
+
+  const _SatelliteLayerPainter({
+    required this.satellites,
+    this.reverse = false,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxR = math.min(size.width, size.height) / 2 - 5;
+
+    for (final sat in satellites) {
+      final r = maxR * sat.radiusFactor;
+      final orbitRect = Rect.fromCircle(center: center, radius: r);
+      final pos = Offset(
+        center.dx + math.cos(sat.angle) * r,
+        center.dy + math.sin(sat.angle) * r,
+      );
+
+      // Subtle trailing light arc behind the satellite.
+      final trailStart = reverse ? sat.angle : sat.angle - sat.trailRadians;
+      canvas.drawArc(
+        orbitRect,
+        trailStart,
+        sat.trailRadians,
+        false,
+        Paint()
+          ..shader = SweepGradient(
+            startAngle: 0,
+            endAngle: sat.trailRadians,
+            colors: reverse
+                ? [
+                    AppColors.acidLime.withValues(alpha: 0.58),
+                    AppColors.acidLime.withValues(alpha: 0.0),
+                  ]
+                : [
+                    AppColors.acidLime.withValues(alpha: 0.0),
+                    AppColors.acidLime.withValues(alpha: 0.58),
+                  ],
+            transform: GradientRotation(trailStart),
+          ).createShader(orbitRect)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..strokeCap = StrokeCap.round,
+      );
+
+      // Restrained outer halo + crisp bright core.
+      canvas.drawCircle(
+        pos,
+        sat.size * 3.8,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              AppColors.acidLime.withValues(alpha: 0.28),
+              AppColors.acidLime.withValues(alpha: 0.0),
+            ],
+          ).createShader(Rect.fromCircle(center: pos, radius: sat.size * 3.8)),
+      );
+      canvas.drawCircle(
+        pos,
+        sat.size,
+        Paint()..color = const Color(0xFFE6FF94),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SatelliteLayerPainter oldDelegate) => false;
+}
+
+class _CenterShieldPainter extends CustomPainter {
+  const _CenterShieldPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxR = math.min(size.width, size.height) / 2 - 5;
+    final badgeR = maxR * 0.30;
+
+    // Layered center shield badge.
+    canvas.drawCircle(
+      center,
+      badgeR * 1.55,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            AppColors.acidLime.withValues(alpha: 0.16),
+            AppColors.acidLime.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: badgeR * 1.55)),
     );
     canvas.drawCircle(
       center,
       badgeR,
       Paint()
-        ..color = AppColors.acidLime.withValues(alpha: 0.45)
+        ..shader = const RadialGradient(
+          center: Alignment(-0.35, -0.4),
+          radius: 1.25,
+          colors: [Color(0xFF20262F), Color(0xFF0C0E12)],
+        ).createShader(Rect.fromCircle(center: center, radius: badgeR)),
+    );
+    canvas.drawCircle(
+      center,
+      badgeR,
+      Paint()
+        ..shader = SweepGradient(
+          startAngle: -math.pi / 2,
+          endAngle: math.pi * 1.5,
+          colors: [
+            AppColors.acidLime.withValues(alpha: 0.7),
+            AppColors.acidLime.withValues(alpha: 0.18),
+            AppColors.acidLime.withValues(alpha: 0.55),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: badgeR))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4,
     );
+    canvas.drawCircle(
+      center,
+      badgeR * 0.82,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.06)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
 
-    // Minimal geometric shield glyph
-    final w = badgeR * 0.86;
-    final h = badgeR * 1.02;
+    // Minimal geometric shield glyph with subtle inner fill.
+    final w = badgeR * 0.84;
+    final h = badgeR * 1.0;
     final shieldPath = Path()
       ..moveTo(center.dx, center.dy - h * 0.58)
       ..lineTo(center.dx + w * 0.56, center.dy - h * 0.32)
@@ -419,18 +836,48 @@ class _RadarShieldPainter extends CustomPainter {
       ..lineTo(center.dx - w * 0.56, center.dy - h * 0.32)
       ..close();
 
+    final shieldBounds = shieldPath.getBounds();
     canvas.drawPath(
       shieldPath,
       Paint()
-        ..color = AppColors.acidLime.withValues(alpha: 0.92)
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.acidLime.withValues(alpha: 0.22),
+            AppColors.acidLime.withValues(alpha: 0.03),
+          ],
+        ).createShader(shieldBounds),
+    );
+    canvas.drawPath(
+      shieldPath,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE2FF88), AppColors.acidLime],
+        ).createShader(shieldBounds)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.7
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // Precision check core.
+    final checkPath = Path()
+      ..moveTo(center.dx - w * 0.24, center.dy + h * 0.02)
+      ..lineTo(center.dx - w * 0.04, center.dy + h * 0.22)
+      ..lineTo(center.dx + w * 0.28, center.dy - h * 0.16);
+    canvas.drawPath(
+      checkPath,
+      Paint()
+        ..color = AppColors.acidLime
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _RadarShieldPainter oldDelegate) {
-    return oldDelegate.progress != progress;
-  }
+  bool shouldRepaint(covariant _CenterShieldPainter oldDelegate) => false;
 }

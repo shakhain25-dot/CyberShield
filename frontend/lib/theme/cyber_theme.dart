@@ -47,6 +47,63 @@ class CyberSpacing {
   static const double xl = 34;
 }
 
+/// Consistent icon sizing system across the application.
+class CyberIconSize {
+  static const double xs = 14;
+  static const double sm = 16;
+  static const double md = 18;
+  static const double lg = 20;
+  static const double xl = 22;
+  static const double badge = 36;
+  static const double badgeLarge = 46;
+  static const double hero = 32;
+}
+
+/// Layered ambient depth tokens for the premium card system.
+class CyberShadows {
+  static const List<BoxShadow> ambient = [
+    BoxShadow(
+      color: Color(0x66000000),
+      blurRadius: 22,
+      offset: Offset(0, 10),
+      spreadRadius: -8,
+    ),
+    BoxShadow(
+      color: Color(0x40000000),
+      blurRadius: 4,
+      offset: Offset(0, 1),
+      spreadRadius: -1,
+    ),
+  ];
+
+  static const List<BoxShadow> elevated = [
+    BoxShadow(
+      color: Color(0x80000000),
+      blurRadius: 32,
+      offset: Offset(0, 16),
+      spreadRadius: -10,
+    ),
+    BoxShadow(
+      color: Color(0x4D000000),
+      blurRadius: 6,
+      offset: Offset(0, 2),
+      spreadRadius: -2,
+    ),
+  ];
+
+  static List<BoxShadow> accent(Color color, {double strength = 0.16}) {
+    return [
+      BoxShadow(
+        color: color.withValues(alpha: strength),
+        blurRadius: 28,
+        offset: const Offset(0, 12),
+        spreadRadius: -10,
+      ),
+      ...ambient,
+    ];
+  }
+}
+
 class CyberMotion {
   static const Duration fast = Duration(milliseconds: 160);
   static const Duration medium = Duration(milliseconds: 280);
@@ -168,6 +225,65 @@ ThemeData buildCyberTheme() {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(CyberRadii.md),
         side: const BorderSide(color: AppColors.borderStrong),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.acidLime,
+        foregroundColor: AppColors.background,
+        disabledBackgroundColor: AppColors.acidLime.withValues(alpha: 0.38),
+        disabledForegroundColor: AppColors.background.withValues(alpha: 0.7),
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        overlayColor: AppColors.background.withValues(alpha: 0.1),
+        minimumSize: const Size(0, 44),
+        textStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.15,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CyberRadii.md),
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.textPrimary,
+        backgroundColor: AppColors.surface.withValues(alpha: 0.55),
+        disabledForegroundColor: AppColors.muted,
+        side: const BorderSide(color: AppColors.borderStrong),
+        overlayColor: AppColors.acidLime.withValues(alpha: 0.08),
+        minimumSize: const Size(0, 44),
+        textStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.1,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CyberRadii.md),
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.acidLime,
+        overlayColor: AppColors.acidLime.withValues(alpha: 0.08),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CyberRadii.sm),
+        ),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(
+        overlayColor: WidgetStatePropertyAll(
+          AppColors.acidLime.withValues(alpha: 0.08),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CyberRadii.sm),
+          ),
+        ),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(

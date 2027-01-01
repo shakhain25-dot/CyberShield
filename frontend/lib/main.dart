@@ -10,6 +10,7 @@ import 'services/api_service.dart';
 import 'services/auth_service.dart';
 import 'services/scan_history_service.dart';
 import 'theme/cyber_theme.dart';
+import 'widgets/cyber_controls.dart';
 import 'widgets/cyber_hero_visual.dart';
 import 'widgets/cyber_motion.dart';
 import 'widgets/cyber_shell_widgets.dart';
@@ -98,30 +99,12 @@ class _AuthLoadingScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 58,
-              width: 58,
-              decoration: BoxDecoration(
-                color: AppColors.acidLime.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(CyberRadii.lg),
-                border: Border.all(
-                  color: AppColors.acidLime.withValues(alpha: 0.3),
-                ),
-              ),
-              child: const Icon(
-                Icons.shield_rounded,
-                color: AppColors.acidLime,
-                size: 30,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const SizedBox(
-              height: 20,
-              width: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.acidLime,
-              ),
+            const CyberBrandMark(size: 58),
+            const SizedBox(height: 18),
+            const CyberSpinner(
+              size: 20,
+              color: AppColors.acidLime,
+              strokeWidth: 2,
             ),
             const SizedBox(height: 14),
             const Text(
@@ -182,8 +165,8 @@ class _AppShellState extends State<AppShell> {
     _NavItemData(
       label: 'Dashboard',
       shortLabel: 'Home',
-      icon: Icons.dashboard_outlined,
-      selectedIcon: Icons.dashboard_rounded,
+      icon: Icons.space_dashboard_outlined,
+      selectedIcon: Icons.space_dashboard_rounded,
     ),
     _NavItemData(
       label: 'Phishing Detection',
@@ -206,8 +189,8 @@ class _AppShellState extends State<AppShell> {
     _NavItemData(
       label: 'Analytics',
       shortLabel: 'Analytics',
-      icon: Icons.analytics_outlined,
-      selectedIcon: Icons.analytics_rounded,
+      icon: Icons.insights_outlined,
+      selectedIcon: Icons.insights_rounded,
     ),
   ];
 
@@ -370,7 +353,11 @@ class _CyberSidebar extends StatelessWidget {
     return Container(
       width: 256,
       decoration: const BoxDecoration(
-        color: AppColors.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF101319), AppColors.surface, Color(0xFF0B0D11)],
+        ),
         border: Border(
           right: BorderSide(color: AppColors.border),
         ),
@@ -379,25 +366,10 @@ class _CyberSidebar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
             child: Row(
               children: [
-                Container(
-                  height: 38,
-                  width: 38,
-                  decoration: BoxDecoration(
-                    color: AppColors.acidLime.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(CyberRadii.md),
-                    border: Border.all(
-                      color: AppColors.acidLime.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.shield_rounded,
-                    color: AppColors.acidLime,
-                    size: 20,
-                  ),
-                ),
+                const CyberBrandMark(size: 40),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(
@@ -494,12 +466,6 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
     final duration = CyberMotion.effective(context, CyberMotion.fast);
     final selected = widget.selected;
 
-    final bgColor = selected
-        ? AppColors.acidLime.withValues(alpha: 0.1)
-        : _hovered
-            ? AppColors.cardElevated
-            : Colors.transparent;
-
     final fgColor = selected
         ? AppColors.acidLime
         : _hovered
@@ -516,15 +482,39 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
           duration: duration,
           curve: CyberMotion.easeOut,
           height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
-            color: bgColor,
             borderRadius: BorderRadius.circular(CyberRadii.md),
+            gradient: selected
+                ? LinearGradient(
+                    colors: [
+                      AppColors.acidLime.withValues(alpha: 0.16),
+                      AppColors.acidLime.withValues(alpha: 0.03),
+                    ],
+                  )
+                : null,
+            color: selected
+                ? null
+                : _hovered
+                    ? AppColors.cardElevated
+                    : Colors.transparent,
             border: Border.all(
               color: selected
-                  ? AppColors.acidLime.withValues(alpha: 0.24)
-                  : Colors.transparent,
+                  ? AppColors.acidLime.withValues(alpha: 0.28)
+                  : _hovered
+                      ? AppColors.border
+                      : Colors.transparent,
             ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.acidLime.withValues(alpha: 0.1),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                      spreadRadius: -8,
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             children: [
@@ -533,20 +523,33 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
                 duration: duration,
                 curve: CyberMotion.easeOut,
                 width: 3,
-                height: selected ? 18 : 0,
+                height: selected ? 20 : 0,
                 decoration: BoxDecoration(
                   color: AppColors.acidLime,
                   borderRadius: BorderRadius.circular(CyberRadii.pill),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: AppColors.acidLime.withValues(alpha: 0.5),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
                 ),
               ),
               AnimatedContainer(
                 duration: duration,
                 width: selected ? 10 : 6,
               ),
-              Icon(
-                selected ? widget.item.selectedIcon : widget.item.icon,
-                color: fgColor,
-                size: 19,
+              AnimatedScale(
+                scale: selected ? 1.06 : 1.0,
+                duration: duration,
+                curve: CyberMotion.easeOut,
+                child: Icon(
+                  selected ? widget.item.selectedIcon : widget.item.icon,
+                  color: fgColor,
+                  size: 19,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -565,6 +568,19 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
                   ),
                 ),
               ),
+              AnimatedOpacity(
+                opacity: selected ? 1 : 0,
+                duration: duration,
+                child: Container(
+                  height: 5,
+                  width: 5,
+                  decoration: const BoxDecoration(
+                    color: AppColors.acidLime,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 2),
             ],
           ),
         ),
@@ -598,30 +614,27 @@ class _CyberTopBar extends StatelessWidget {
       height: 66,
       padding: EdgeInsets.symmetric(horizontal: isDesktop ? 28 : 16),
       decoration: const BoxDecoration(
-        color: AppColors.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF11151B), AppColors.surface],
+        ),
         border: Border(
           bottom: BorderSide(color: AppColors.border),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+            spreadRadius: -8,
+          ),
+        ],
       ),
       child: Row(
         children: [
           if (!isDesktop) ...[
-            Container(
-              height: 32,
-              width: 32,
-              decoration: BoxDecoration(
-                color: AppColors.acidLime.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(CyberRadii.sm),
-                border: Border.all(
-                  color: AppColors.acidLime.withValues(alpha: 0.28),
-                ),
-              ),
-              child: const Icon(
-                Icons.shield_rounded,
-                color: AppColors.acidLime,
-                size: 17,
-              ),
-            ),
+            const CyberBrandMark(size: 30),
             const SizedBox(width: 10),
           ],
           Expanded(
@@ -762,42 +775,53 @@ class DashboardScreen extends StatelessWidget {
                         final count = inner.maxWidth > 720 ? 3 : 1;
                         final width =
                             (inner.maxWidth - (count - 1) * 14) / count;
+                        const cards = [
+                          StatCard(
+                            title: 'Security Modules',
+                            value: '02',
+                            subtitle: 'Phishing & Transaction',
+                            icon: Icons.security_rounded,
+                            color: AppColors.acidLime,
+                          ),
+                          StatCard(
+                            title: 'Transaction Models',
+                            value: '03',
+                            subtitle: 'DT, Random Forest, XGBoost',
+                            icon: Icons.memory_rounded,
+                            color: AppColors.blue,
+                          ),
+                          StatCard(
+                            title: 'Deep Learning Models',
+                            value: '01',
+                            subtitle: 'Phishing CNN',
+                            icon: Icons.psychology_rounded,
+                            color: AppColors.orange,
+                          ),
+                        ];
 
-                        return Wrap(
-                          spacing: 14,
-                          runSpacing: 14,
-                          children: [
-                            SizedBox(
-                              width: width,
-                              child: const StatCard(
-                                title: 'Security Modules',
-                                value: '02',
-                                subtitle: 'Phishing & Transaction',
-                                icon: Icons.security_rounded,
-                                color: AppColors.acidLime,
-                              ),
-                            ),
-                            SizedBox(
-                              width: width,
-                              child: const StatCard(
-                                title: 'Transaction Models',
-                                value: '03',
-                                subtitle: 'DT, Random Forest, XGBoost',
-                                icon: Icons.memory_rounded,
-                                color: AppColors.blue,
-                              ),
-                            ),
-                            SizedBox(
-                              width: width,
-                              child: const StatCard(
-                                title: 'Deep Learning Models',
-                                value: '01',
-                                subtitle: 'Phishing CNN',
-                                icon: Icons.psychology_rounded,
-                                color: AppColors.orange,
-                              ),
-                            ),
-                          ],
+                        if (count == 1) {
+                          return Column(
+                            children: [
+                              for (int i = 0; i < cards.length; i++) ...[
+                                cards[i],
+                                if (i != cards.length - 1)
+                                  const SizedBox(height: 14),
+                              ],
+                            ],
+                          );
+                        }
+
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (int i = 0; i < cards.length; i++) ...[
+                                SizedBox(width: width, child: cards[i]),
+                                if (i != cards.length - 1)
+                                  const SizedBox(width: 14),
+                              ],
+                            ],
+                          ),
                         );
                       },
                     ),
@@ -817,42 +841,56 @@ class DashboardScreen extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, inner) {
                         final count = inner.maxWidth > 750 ? 2 : 1;
-                        final width =
-                            (inner.maxWidth - (count - 1) * 16) / count;
 
-                        return Wrap(
-                          spacing: 16,
-                          runSpacing: 16,
-                          children: [
-                            SizedBox(
-                              width: width,
-                              child: SecurityModuleCard(
-                                title: 'Phishing Detection',
-                                description:
-                                    'Analyze suspicious URLs and identify potential phishing websites using a CNN model.',
-                                icon: Icons.link_rounded,
-                                color: AppColors.acidLime,
-                                tag: 'DEEP LEARNING',
-                                onTap: onNavigate != null
-                                    ? () => onNavigate!(1)
-                                    : null,
-                              ),
-                            ),
-                            SizedBox(
-                              width: width,
-                              child: SecurityModuleCard(
-                                title: 'Transaction Fraud Detection',
-                                description:
-                                    'Evaluate banking transactions using Decision Tree, Random Forest and XGBoost.',
-                                icon: Icons.account_balance_rounded,
-                                color: AppColors.orange,
-                                tag: 'MACHINE LEARNING',
-                                onTap: onNavigate != null
-                                    ? () => onNavigate!(2)
-                                    : null,
-                              ),
-                            ),
-                          ],
+                        final cards = [
+                          SecurityModuleCard(
+                            title: 'Phishing Detection',
+                            description:
+                                'Analyze suspicious URLs and identify potential phishing websites using a CNN model.',
+                            icon: Icons.link_rounded,
+                            color: AppColors.acidLime,
+                            tag: 'DEEP LEARNING',
+                            onTap: onNavigate != null
+                                ? () => onNavigate!(1)
+                                : null,
+                          ),
+                          SecurityModuleCard(
+                            title: 'Transaction Fraud Detection',
+                            description:
+                                'Evaluate banking transactions using Decision Tree, Random Forest and XGBoost.',
+                            icon: Icons.account_balance_rounded,
+                            color: AppColors.orange,
+                            tag: 'MACHINE LEARNING',
+                            onTap: onNavigate != null
+                                ? () => onNavigate!(2)
+                                : null,
+                          ),
+                        ];
+
+                        if (count == 1) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (int i = 0; i < cards.length; i++) ...[
+                                cards[i],
+                                if (i != cards.length - 1)
+                                  const SizedBox(height: 16),
+                              ],
+                            ],
+                          );
+                        }
+
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (int i = 0; i < cards.length; i++) ...[
+                                Expanded(child: cards[i]),
+                                if (i != cards.length - 1)
+                                  const SizedBox(width: 16),
+                              ],
+                            ],
+                          ),
                         );
                       },
                     ),
@@ -870,6 +908,7 @@ class DashboardScreen extends StatelessWidget {
                   const CyberStaggeredEntrance(
                     index: 8,
                     child: PanelCard(
+                      accentColor: AppColors.blue,
                       child: Column(
                         children: [
                           ModelRow(
@@ -912,6 +951,7 @@ class DashboardScreen extends StatelessWidget {
                   const CyberStaggeredEntrance(
                     index: 9,
                     child: PanelCard(
+                      accentColor: AppColors.orange,
                       padding: EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 15,
@@ -921,7 +961,7 @@ class DashboardScreen extends StatelessWidget {
                           Icon(
                             Icons.info_outline_rounded,
                             color: AppColors.orange,
-                            size: 19,
+                            size: CyberIconSize.md,
                           ),
                           SizedBox(width: 12),
                           Expanded(

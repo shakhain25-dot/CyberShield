@@ -236,11 +236,13 @@ class _SecurityModuleCardState extends State<SecurityModuleCard> {
 class PanelCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Color? accentColor;
 
   const PanelCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
+    this.accentColor,
   });
 
   @override
