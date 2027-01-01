@@ -19,34 +19,43 @@ class SectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        if (indexLabel != null) ...[
-          Text(
-            indexLabel!,
-            style: const TextStyle(
-              color: AppColors.acidLime,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(width: 10),
-        ],
-        Text(title, style: CyberTextStyles.heading),
-        const SizedBox(width: 14),
-        const Expanded(
-          child: Divider(color: AppColors.border, thickness: 1, height: 1),
-        ),
-        if (meta != null) ...[
-          const SizedBox(width: 12),
-          Text(
-            meta!.toUpperCase(),
-            style: CyberTextStyles.microLabel,
-          ),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hasBoundedWidth = constraints.hasBoundedWidth;
+
+        return Row(
+          mainAxisSize: hasBoundedWidth ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            if (indexLabel != null) ...[
+              Text(
+                indexLabel!,
+                style: const TextStyle(
+                  color: AppColors.acidLime,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Text(title, style: CyberTextStyles.heading),
+            if (hasBoundedWidth) ...[
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Divider(color: AppColors.border, thickness: 1, height: 1),
+              ),
+            ],
+            if (meta != null) ...[
+              const SizedBox(width: 12),
+              Text(
+                meta!.toUpperCase(),
+                style: CyberTextStyles.microLabel,
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

@@ -34,7 +34,8 @@ void main() {
         apiService: ApiService(client: backendClient ?? buildMockBackend()),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
   Future<void> fillLogin(
@@ -62,9 +63,10 @@ void main() {
   Future<void> tapButton(WidgetTester tester, String label) async {
     final finder = find.widgetWithText(ElevatedButton, label);
     await tester.ensureVisible(finder);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(finder);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
   group('Login validation and password visibility', () {
@@ -461,9 +463,11 @@ void main() {
       expect(find.text('Banking Security Intelligence'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Account & Logout'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.text('Logout'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Welcome Back'), findsOneWidget);
       expect(authService.isAuthenticated, isFalse);
