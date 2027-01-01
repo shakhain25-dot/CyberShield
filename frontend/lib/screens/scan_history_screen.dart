@@ -4,6 +4,8 @@ import '../main.dart';
 import '../models/scan_history_record.dart';
 import '../models/transaction_response.dart';
 import '../services/scan_history_service.dart';
+import '../widgets/cyber_controls.dart';
+import '../widgets/cyber_motion.dart';
 
 enum _TypeFilter { all, phishing, transaction }
 
@@ -185,25 +187,37 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      OutlinedButton.icon(
-                        onPressed:
-                            allRecords.isEmpty ? null : _confirmClearAll,
-                        icon: const Icon(Icons.delete_sweep_rounded, size: 18),
-                        label: const Text('Clear All'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.red,
-                          disabledForegroundColor: AppColors.muted,
-                          side: BorderSide(
-                            color: allRecords.isEmpty
-                                ? AppColors.border
-                                : AppColors.red.withValues(alpha: 0.45),
+                      CyberButtonMotion(
+                        enabled: allRecords.isNotEmpty,
+                        glowColor: AppColors.red,
+                        child: OutlinedButton.icon(
+                          onPressed:
+                              allRecords.isEmpty ? null : _confirmClearAll,
+                          icon: const Icon(
+                            Icons.delete_sweep_rounded,
+                            size: CyberIconSize.md,
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                          label: const Text('Clear All'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.red,
+                            disabledForegroundColor: AppColors.muted,
+                            backgroundColor: AppColors.surface
+                                .withValues(alpha: 0.55),
+                            side: BorderSide(
+                              color: allRecords.isEmpty
+                                  ? AppColors.border
+                                  : AppColors.red.withValues(alpha: 0.45),
+                            ),
+                            overlayColor:
+                                AppColors.red.withValues(alpha: 0.08),
+                            animationDuration: CyberMotion.fast,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         ),
                       ),
@@ -220,6 +234,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                   ),
                   const SizedBox(height: 24),
                   PanelCard(
+                    accentColor: AppColors.acidLime,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -440,62 +455,82 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                   const SizedBox(height: 14),
                   if (isLoading)
                     const PanelCard(
+                      accentColor: AppColors.acidLime,
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 30),
                         child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.green,
+                          child: CyberSpinner(
+                            size: 24,
+                            color: AppColors.acidLime,
+                            strokeWidth: 2.4,
                           ),
                         ),
                       ),
                     )
                   else if (allRecords.isEmpty)
-                    const PanelCard(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 36),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.history_rounded,
-                              size: 48,
-                              color: AppColors.muted,
-                            ),
-                            SizedBox(height: 14),
-                            Text(
-                              'No scan history yet',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Completed phishing URL scans and transaction fraud checks will be saved here automatically.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
+                    PanelCard(
+                      accentColor: AppColors.acidLime,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 220),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const CyberIconBadge(
+                                icon: Icons.history_rounded,
                                 color: AppColors.muted,
-                                fontSize: 13,
-                                height: 1.5,
+                                size: 62,
+                                iconSize: 30,
+                                borderRadius: CyberRadii.lg,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 14),
+                              const Text(
+                                'No scan history yet',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 520),
+                                child: const Text(
+                                  'Completed phishing URL scans and transaction fraud checks will be saved here automatically.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 13,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     )
                   else if (filteredRecords.isEmpty)
                     PanelCard(
+                      accentColor: AppColors.orange,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 32),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            const Icon(
-                              Icons.search_off_rounded,
-                              size: 44,
+                            const CyberIconBadge(
+                              icon: Icons.search_off_rounded,
                               color: AppColors.muted,
+                              size: 58,
+                              iconSize: 28,
+                              borderRadius: CyberRadii.lg,
                             ),
                             const SizedBox(height: 12),
                             const Text(
                               'No matching records',
+                              textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -504,6 +539,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                             const SizedBox(height: 8),
                             const Text(
                               'Try adjusting your search query or filters.',
+                              textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: AppColors.muted,
                                 fontSize: 13,
@@ -601,31 +637,23 @@ class _HistoryRecordCard extends StatelessWidget {
     final predictionColor =
         record.isSafePrediction ? AppColors.green : AppColors.red;
 
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+    return CyberInteractiveCard(
+      onTap: onTap,
+      hoverBorderColor: typeColor.withValues(alpha: 0.45),
+      padding: const EdgeInsets.all(18),
+      borderRadius: 16,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CyberIconBadge(
+            icon: typeIcon,
+            color: typeColor,
+            size: 44,
+            iconSize: CyberIconSize.xl,
+            borderRadius: CyberRadii.md,
+            elevated: true,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 44,
-                width: 44,
-                decoration: BoxDecoration(
-                  color: typeColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(typeIcon, color: typeColor, size: 22),
-              ),
-              const SizedBox(width: 14),
+          const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -703,9 +731,7 @@ class _HistoryRecordCard extends StatelessWidget {
                   size: 20,
                 ),
               ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

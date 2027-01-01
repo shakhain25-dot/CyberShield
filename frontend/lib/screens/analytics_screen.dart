@@ -6,6 +6,7 @@ import '../main.dart';
 import '../models/scan_history_record.dart';
 import '../models/transaction_response.dart';
 import '../services/scan_history_service.dart';
+import '../widgets/cyber_controls.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   final ScanHistoryService historyService;
@@ -54,11 +55,14 @@ class AnalyticsScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   if (isLoading)
                     const PanelCard(
+                      accentColor: AppColors.acidLime,
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 30),
                         child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.green,
+                          child: CyberSpinner(
+                            size: 24,
+                            color: AppColors.acidLime,
+                            strokeWidth: 2.4,
                           ),
                         ),
                       ),
@@ -401,6 +405,14 @@ class _SectionHeaderWithTag extends StatelessWidget {
             color: tagColor.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: tagColor.withValues(alpha: 0.35)),
+            boxShadow: [
+              BoxShadow(
+                color: tagColor.withValues(alpha: 0.1),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+                spreadRadius: -4,
+              ),
+            ],
           ),
           child: Text(
             tag,
@@ -496,28 +508,44 @@ class _EmptyLiveAnalyticsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PanelCard(
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 28),
-        child: Column(
-          children: [
-            Icon(Icons.analytics_outlined, size: 46, color: AppColors.muted),
-            SizedBox(height: 12),
-            Text(
-              'No live scan data yet',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Run a phishing URL check or transaction fraud analysis to populate charts, trends, and model comparison statistics automatically.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
+    return PanelCard(
+      accentColor: AppColors.blue,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 220),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const CyberIconBadge(
+                icon: Icons.analytics_outlined,
                 color: AppColors.muted,
-                fontSize: 13,
-                height: 1.5,
+                size: 60,
+                iconSize: 29,
+                borderRadius: CyberRadii.lg,
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              const Text(
+                'No live scan data yet',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: const Text(
+                  'Run a phishing URL check or transaction fraud analysis to populate charts, trends, and model comparison statistics automatically.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -608,6 +636,7 @@ class _DonutDistributionCard extends StatelessWidget {
     final threatPct = totalCount == 0 ? 0.0 : (threatCount / totalCount) * 100;
 
     return PanelCard(
+      accentColor: AppColors.blue,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -633,14 +662,26 @@ class _DonutDistributionCard extends StatelessWidget {
                 final donut = SizedBox(
                   height: 132,
                   width: 132,
-                  child: CustomPaint(
-                    painter: _DonutChartPainter(
-                      safeCount: safeCount,
-                      threatCount: threatCount,
-                      safeColor: AppColors.green,
-                      threatColor: AppColors.red,
-                      trackColor: AppColors.surface,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: CyberMotion.effective(
+                      context,
+                      const Duration(milliseconds: 720),
                     ),
+                    curve: CyberMotion.easeOut,
+                    builder: (context, progress, child) {
+                      return CustomPaint(
+                        painter: _DonutChartPainter(
+                          safeCount: safeCount,
+                          threatCount: threatCount,
+                          safeColor: AppColors.green,
+                          threatColor: AppColors.red,
+                          trackColor: AppColors.surface,
+                          progress: progress,
+                        ),
+                        child: child,
+                      );
+                    },
                     child: Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -650,6 +691,7 @@ class _DonutDistributionCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                           const Text(
@@ -764,6 +806,7 @@ class _DonutChartPainter extends CustomPainter {
   final Color safeColor;
   final Color threatColor;
   final Color trackColor;
+  final double progress;
 
   const _DonutChartPainter({
     required this.safeCount,
@@ -771,6 +814,7 @@ class _DonutChartPainter extends CustomPainter {
     required this.safeColor,
     required this.threatColor,
     required this.trackColor,
+    this.progress = 1,
   });
 
   @override
@@ -780,40 +824,99 @@ class _DonutChartPainter extends CustomPainter {
     final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
+    // Subtle inner depth ring.
+    canvas.drawCircle(
+      center,
+      radius - strokeWidth / 2 - 3,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(alpha: 0.22),
+          ],
+          stops: const [0.72, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: radius)),
+    );
+
     final trackPaint = Paint()
       ..color = trackColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
     canvas.drawCircle(center, radius, trackPaint);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.035)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
 
     final total = safeCount + threatCount;
     if (total <= 0) return;
 
+    final t = progress.clamp(0.0, 1.0).toDouble();
     final startAngle = -math.pi / 2;
-    final safeSweep = (safeCount / total) * 2 * math.pi;
-    final threatSweep = (threatCount / total) * 2 * math.pi;
+    final safeSweep = (safeCount / total) * 2 * math.pi * t;
+    final threatSweep = (threatCount / total) * 2 * math.pi * t;
 
-    if (safeCount > 0) {
+    if (safeCount > 0 && safeSweep > 0) {
       final safePaint = Paint()
-        ..color = safeColor
+        ..shader = SweepGradient(
+          startAngle: startAngle,
+          endAngle: startAngle + math.max(safeSweep, 0.001),
+          colors: [
+            Color.lerp(safeColor, Colors.white, 0.24)!,
+            safeColor,
+          ],
+          transform: GradientRotation(startAngle),
+        ).createShader(rect)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
-        ..strokeCap = threatCount > 0 ? StrokeCap.butt : StrokeCap.round;
+        ..strokeCap = safeSweep >= 2 * math.pi - 0.0001
+            ? StrokeCap.round
+            : StrokeCap.butt;
       canvas.drawArc(rect, startAngle, safeSweep, false, safePaint);
     }
 
-    if (threatCount > 0) {
+    if (threatCount > 0 && threatSweep > 0) {
       final threatPaint = Paint()
-        ..color = threatColor
+        ..shader = SweepGradient(
+          startAngle: startAngle,
+          endAngle: startAngle + math.max(threatSweep, 0.001),
+          colors: [
+            Color.lerp(threatColor, Colors.white, 0.2)!,
+            threatColor,
+          ],
+          transform: GradientRotation(startAngle + safeSweep),
+        ).createShader(rect)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
-        ..strokeCap = safeCount > 0 ? StrokeCap.butt : StrokeCap.round;
+        ..strokeCap = safeSweep + threatSweep >= 2 * math.pi - 0.0001
+            ? StrokeCap.round
+            : StrokeCap.butt;
       canvas.drawArc(
         rect,
         startAngle + safeSweep,
         threatSweep,
         false,
         threatPaint,
+      );
+    }
+
+    // Fine specular arc on the outer edge for depth.
+    if (t > 0.35) {
+      final sheen = (t - 0.35) / 0.65;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius + strokeWidth / 2 - 1.5),
+        startAngle,
+        (safeSweep + threatSweep) * sheen,
+        false,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.16)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
       );
     }
   }
@@ -823,7 +926,8 @@ class _DonutChartPainter extends CustomPainter {
     return oldDelegate.safeCount != safeCount ||
         oldDelegate.threatCount != threatCount ||
         oldDelegate.safeColor != safeColor ||
-        oldDelegate.threatColor != threatColor;
+        oldDelegate.threatColor != threatColor ||
+        oldDelegate.progress != progress;
   }
 }
 
@@ -841,6 +945,7 @@ class _TrendChartCard extends StatelessWidget {
     final totalLastWeek = days.fold<int>(0, (sum, day) => sum + day.total);
 
     return PanelCard(
+      accentColor: AppColors.acidLime,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -881,13 +986,24 @@ class _TrendChartCard extends StatelessWidget {
           SizedBox(
             height: 170,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _TrendBarChartPainter(
-                days: days,
-                safeColor: AppColors.green,
-                threatColor: AppColors.red,
-                gridColor: AppColors.border,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: CyberMotion.effective(
+                context,
+                const Duration(milliseconds: 760),
               ),
+              curve: CyberMotion.easeOut,
+              builder: (context, progress, _) {
+                return CustomPaint(
+                  painter: _TrendBarChartPainter(
+                    days: days,
+                    safeColor: AppColors.green,
+                    threatColor: AppColors.red,
+                    gridColor: AppColors.border,
+                    progress: progress,
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: 10),
@@ -956,12 +1072,14 @@ class _TrendBarChartPainter extends CustomPainter {
   final Color safeColor;
   final Color threatColor;
   final Color gridColor;
+  final double progress;
 
   const _TrendBarChartPainter({
     required this.days,
     required this.safeColor,
     required this.threatColor,
     required this.gridColor,
+    this.progress = 1,
   });
 
   @override
@@ -974,7 +1092,7 @@ class _TrendBarChartPainter extends CustomPainter {
     );
 
     final gridPaint = Paint()
-      ..color = gridColor.withValues(alpha: 0.6)
+      ..color = gridColor.withValues(alpha: 0.5)
       ..strokeWidth = 1;
 
     const gridLines = 3;
@@ -985,22 +1103,26 @@ class _TrendBarChartPainter extends CustomPainter {
 
     final slotWidth = size.width / days.length;
     final barWidth = math.min(34.0, slotWidth * 0.48);
-
-    final safePaint = Paint()..color = safeColor;
-    final threatPaint = Paint()..color = threatColor;
+    final graphHeight = size.height - 6;
+    final t = progress.clamp(0.0, 1.0).toDouble();
 
     for (int i = 0; i < days.length; i++) {
       final day = days[i];
       if (day.total == 0) continue;
 
+      final staggered =
+          ((t * 1.35) - (i / days.length) * 0.35).clamp(0.0, 1.0).toDouble();
+      final eased = Curves.easeOutCubic.transform(staggered);
+      if (eased <= 0) continue;
+
       final centerX = slotWidth * i + slotWidth / 2;
       final left = centerX - barWidth / 2;
-      final safeHeight = (day.safeCount / maxTotal) * (size.height - 6);
-      final threatHeight = (day.threatCount / maxTotal) * (size.height - 6);
+      final safeHeight = (day.safeCount / maxTotal) * graphHeight * eased;
+      final threatHeight = (day.threatCount / maxTotal) * graphHeight * eased;
 
       double currentBottom = size.height;
 
-      if (day.safeCount > 0) {
+      if (day.safeCount > 0 && safeHeight > 0) {
         final safeRect = RRect.fromRectAndCorners(
           Rect.fromLTWH(left, currentBottom - safeHeight, barWidth, safeHeight),
           topLeft: day.threatCount == 0
@@ -1010,11 +1132,31 @@ class _TrendBarChartPainter extends CustomPainter {
               ? const Radius.circular(6)
               : Radius.zero,
         );
-        canvas.drawRRect(safeRect, safePaint);
+        // Soft glow under the bar.
+        canvas.drawRRect(
+          safeRect,
+          Paint()
+            ..color = safeColor.withValues(alpha: 0.16)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        );
+        canvas.drawRRect(
+          safeRect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(safeColor, Colors.white, 0.26)!,
+                safeColor,
+                safeColor.withValues(alpha: 0.72),
+              ],
+              stops: const [0.0, 0.55, 1.0],
+            ).createShader(safeRect.outerRect),
+        );
         currentBottom -= safeHeight;
       }
 
-      if (day.threatCount > 0) {
+      if (day.threatCount > 0 && threatHeight > 0) {
         final threatRect = RRect.fromRectAndCorners(
           Rect.fromLTWH(
             left,
@@ -1025,14 +1167,42 @@ class _TrendBarChartPainter extends CustomPainter {
           topLeft: const Radius.circular(6),
           topRight: const Radius.circular(6),
         );
-        canvas.drawRRect(threatRect, threatPaint);
+        canvas.drawRRect(
+          threatRect,
+          Paint()
+            ..color = threatColor.withValues(alpha: 0.18)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        );
+        canvas.drawRRect(
+          threatRect,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(threatColor, Colors.white, 0.22)!,
+                threatColor,
+                threatColor.withValues(alpha: 0.72),
+              ],
+              stops: const [0.0, 0.55, 1.0],
+            ).createShader(threatRect.outerRect),
+        );
+        // Small highlight cap on the top of the bar.
+        canvas.drawLine(
+          Offset(left + 4, currentBottom - threatHeight + 1.5),
+          Offset(left + barWidth - 4, currentBottom - threatHeight + 1.5),
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.26)
+            ..strokeWidth = 1
+            ..strokeCap = StrokeCap.round,
+        );
       }
     }
   }
 
   @override
   bool shouldRepaint(covariant _TrendBarChartPainter oldDelegate) {
-    return oldDelegate.days != days;
+    return oldDelegate.days != days || oldDelegate.progress != progress;
   }
 }
 
@@ -1054,6 +1224,7 @@ class _LiveModelComparisonCard extends StatelessWidget {
         : (snapshot.consensusAgreed / snapshot.consensusTotal) * 100;
 
     return PanelCard(
+      accentColor: AppColors.orange,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1134,9 +1305,21 @@ class _ModelLiveStatRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(CyberRadii.md),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF15191F), AppColors.surface],
+        ),
         border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+            spreadRadius: -5,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1164,21 +1347,32 @@ class _ModelLiveStatRow extends StatelessWidget {
           ),
           if (hasData) ...[
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(
-                height: 10,
-                width: double.infinity,
-                child: CustomPaint(
-                  painter: _SplitBarPainter(
-                    leftCount: stat.normalCount,
-                    rightCount: stat.fraudCount,
-                    leftColor: AppColors.green,
-                    rightColor: AppColors.red,
-                    trackColor: AppColors.card,
-                  ),
-                ),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: CyberMotion.effective(
+                context,
+                const Duration(milliseconds: 620),
               ),
+              curve: CyberMotion.easeOut,
+              builder: (context, progress, _) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    height: 10,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: _SplitBarPainter(
+                        leftCount: stat.normalCount,
+                        rightCount: stat.fraudCount,
+                        leftColor: AppColors.green,
+                        rightColor: AppColors.red,
+                        trackColor: AppColors.card,
+                        progress: progress,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         ],
@@ -1193,6 +1387,7 @@ class _SplitBarPainter extends CustomPainter {
   final Color leftColor;
   final Color rightColor;
   final Color trackColor;
+  final double progress;
 
   const _SplitBarPainter({
     required this.leftCount,
@@ -1200,29 +1395,51 @@ class _SplitBarPainter extends CustomPainter {
     required this.leftColor,
     required this.rightColor,
     required this.trackColor,
+    this.progress = 1,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final trackPaint = Paint()..color = trackColor;
-    canvas.drawRect(Offset.zero & size, trackPaint);
+    final trackRect = Offset.zero & size;
+    canvas.drawRect(
+      trackRect,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF0C0E12), AppColors.card],
+        ).createShader(trackRect),
+    );
 
     final total = leftCount + rightCount;
     if (total <= 0) return;
 
-    final leftWidth = (leftCount / total) * size.width;
+    final t = progress.clamp(0.0, 1.0).toDouble();
+    final leftWidth = (leftCount / total) * size.width * t;
     if (leftWidth > 0) {
+      final leftRect = Rect.fromLTWH(0, 0, leftWidth, size.height);
       canvas.drawRect(
-        Rect.fromLTWH(0, 0, leftWidth, size.height),
-        Paint()..color = leftColor,
+        leftRect,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              Color.lerp(leftColor, Colors.white, 0.24)!,
+              leftColor,
+            ],
+          ).createShader(leftRect),
       );
     }
 
-    final rightWidth = size.width - leftWidth;
+    final rightWidth = size.width * t - leftWidth;
     if (rightWidth > 0) {
+      final rightRect = Rect.fromLTWH(leftWidth, 0, rightWidth, size.height);
       canvas.drawRect(
-        Rect.fromLTWH(leftWidth, 0, rightWidth, size.height),
-        Paint()..color = rightColor,
+        rightRect,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              Color.lerp(rightColor, Colors.white, 0.2)!,
+              rightColor,
+            ],
+          ).createShader(rightRect),
       );
     }
   }
@@ -1230,7 +1447,8 @@ class _SplitBarPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SplitBarPainter oldDelegate) {
     return oldDelegate.leftCount != leftCount ||
-        oldDelegate.rightCount != rightCount;
+        oldDelegate.rightCount != rightCount ||
+        oldDelegate.progress != progress;
   }
 }
 
@@ -1253,6 +1471,7 @@ class _TransactionTypeBreakdownCard extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return PanelCard(
+      accentColor: AppColors.orange,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1289,14 +1508,10 @@ class _TransactionTypeBreakdownCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: ratio,
-                      minHeight: 7,
-                      backgroundColor: AppColors.surface,
-                      color: AppColors.orange,
-                    ),
+                  CyberProgressBar(
+                    value: ratio,
+                    color: AppColors.orange,
+                    height: 7,
                   ),
                 ],
               ),
@@ -1330,6 +1545,7 @@ class _RecentActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PanelCard(
+      accentColor: AppColors.acidLime,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1357,20 +1573,14 @@ class _RecentActivityCard extends StatelessWidget {
                   const Divider(color: AppColors.border, height: 20),
                 Row(
                   children: [
-                    Container(
-                      height: 36,
-                      width: 36,
-                      decoration: BoxDecoration(
-                        color: typeColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        isPhishing
-                            ? Icons.link_rounded
-                            : Icons.account_balance_rounded,
-                        color: typeColor,
-                        size: 18,
-                      ),
+                    CyberIconBadge(
+                      icon: isPhishing
+                          ? Icons.link_rounded
+                          : Icons.account_balance_rounded,
+                      color: typeColor,
+                      size: 36,
+                      iconSize: CyberIconSize.md,
+                      borderRadius: 10,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1575,12 +1785,19 @@ class _BenchmarkGroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PanelCard(
+      accentColor: accentColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.science_outlined, color: accentColor, size: 19),
+              CyberIconBadge(
+                icon: Icons.science_outlined,
+                color: accentColor,
+                size: 30,
+                iconSize: CyberIconSize.sm,
+                borderRadius: CyberRadii.sm,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1634,9 +1851,21 @@ class _BenchmarkMetricCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(CyberRadii.md),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF15191F), AppColors.surface],
+        ),
         border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+            spreadRadius: -5,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1676,14 +1905,11 @@ class _BenchmarkMetricCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: metric.f1.clamp(0.0, 1.0),
-              minHeight: 6,
-              backgroundColor: AppColors.card,
-              color: accentColor,
-            ),
+          CyberProgressBar(
+            value: metric.f1.clamp(0.0, 1.0),
+            color: accentColor,
+            height: 6,
+            backgroundColor: AppColors.card,
           ),
           const SizedBox(height: 10),
           Wrap(
